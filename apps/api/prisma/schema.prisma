@@ -1,0 +1,471 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserKind {
+  HUMAN
+  SERVICE
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum CmsProvider {
+  STORYBLOK
+  PAYLOAD
+  STRAPI
+}
+
+enum ConnectionStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum MappingStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum FormStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FormVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum TagStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TagReleaseStatus {
+  DRAFT
+  PUBLISHED
+  ROLLED_BACK
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum IssueSource {
+  MANUAL
+  CMS_COMMENT
+}
+
+enum AutomationStatus {
+  DISABLED
+  ENABLED
+}
+
+enum AutomationActionType {
+  WEBHOOK
+  NOTIFY
+  REVALIDATE
+  PURGE
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  passwordHash  String
+  kind          UserKind       @default(HUMAN)
+  status        UserStatus     @default(ACTIVE)
+  roles         UserRole[]
+  sessions      Session[]
+  auditLogs     AuditLog[]     @relation("AuditActor")
+  issues        Issue[]        @relation("IssueCreator")
+  issueComments IssueComment[] @relation("IssueCommentAuthor")
+  assignments   Assignment[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  description String?
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  description String?
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id])
+  role   Role @relation(fields: [roleId], references: [id])
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  @@id([roleId, permissionId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  @@index([userId])
+}
+
+model Project {
+  id                   String                @id @default(cuid())
+  name                 String
+  slug                 String                @unique
+  sites                Site[]
+  cmsConnections       CmsConnection[]
+  forms                Form[]
+  integrationTemplates IntegrationTemplate[]
+  integrationTags      IntegrationTag[]
+  tagReleases          TagRelease[]
+  issues               Issue[]
+  automations          Automation[]
+  secrets              Secret[]
+  labels               Label[]
+  auditLogs            AuditLog[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+}
+
+model Site {
+  id           String        @id @default(cuid())
+  projectId    String
+  name         String
+  domain       String        @unique
+  environments Environment[]
+  project      Project       @relation(fields: [projectId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  @@index([projectId])
+}
+
+model Environment {
+  id        String   @id @default(cuid())
+  siteId    String
+  name      String
+  slug      String
+  site      Site     @relation(fields: [siteId], references: [id])
+  activation CmsEnvironmentActivation?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([siteId, slug])
+}
+
+model Secret {
+  id             String          @id @default(cuid())
+  projectId      String
+  name           String
+  cipherText     String
+  iv             String
+  tag            String
+  wrappedKey     String
+  wrappedKeyIv   String
+  wrappedKeyTag  String
+  createdAt      DateTime       @default(now())
+  project        Project        @relation(fields: [projectId], references: [id])
+  cmsConnections CmsConnection[]
+  @@index([projectId])
+}
+
+model CmsConnection {
+  id                  String                    @id @default(cuid())
+  projectId           String
+  provider            CmsProvider
+  name                String
+  credentialsSecretId String
+  status              ConnectionStatus          @default(ACTIVE)
+  mappings            CmsMappingProfile[]
+  activations         CmsEnvironmentActivation[]
+  project             Project                   @relation(fields: [projectId], references: [id])
+  credentials         Secret                    @relation(fields: [credentialsSecretId], references: [id])
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  @@index([projectId])
+}
+
+model CmsMappingProfile {
+  id              String                    @id @default(cuid())
+  connectionId    String
+  version         Int
+  status          MappingStatus             @default(DRAFT)
+  mappingJson     Json
+  createdByUserId String?
+  publishedAt     DateTime?
+  connection      CmsConnection             @relation(fields: [connectionId], references: [id])
+  activations     CmsEnvironmentActivation[]
+  createdAt       DateTime                  @default(now())
+  @@index([connectionId])
+}
+
+model CmsEnvironmentActivation {
+  id               String   @id @default(cuid())
+  environmentId    String   @unique
+  connectionId     String
+  mappingId        String
+  activatedAt      DateTime @default(now())
+  activatedByUserId String?
+  environment      Environment @relation(fields: [environmentId], references: [id])
+  connection       CmsConnection @relation(fields: [connectionId], references: [id])
+  mapping          CmsMappingProfile @relation(fields: [mappingId], references: [id])
+}
+
+model CmsRef {
+  id         String     @id @default(cuid())
+  provider   CmsProvider
+  spaceId    String?
+  type       String
+  externalId String
+  slug       String?
+  locale     String?
+  issues     Issue[]
+}
+
+model Form {
+  id         String           @id @default(cuid())
+  projectId  String
+  name       String
+  status     FormStatus       @default(DRAFT)
+  versions   FormVersion[]
+  submissions FormSubmission[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  project    Project          @relation(fields: [projectId], references: [id])
+  @@index([projectId])
+}
+
+model FormVersion {
+  id              String            @id @default(cuid())
+  formId          String
+  version         Int
+  status          FormVersionStatus @default(DRAFT)
+  schemaJson      Json
+  createdByUserId String?
+  publishedAt     DateTime?
+  createdAt       DateTime          @default(now())
+  form            Form              @relation(fields: [formId], references: [id])
+  submissions     FormSubmission[]
+  @@index([formId])
+}
+
+model FormSubmission {
+  id            String   @id @default(cuid())
+  formId        String
+  formVersionId String
+  dataJson      Json
+  sourceUrl     String?
+  ipHash        String?
+  createdAt     DateTime @default(now())
+  form          Form     @relation(fields: [formId], references: [id])
+  formVersion   FormVersion @relation(fields: [formVersionId], references: [id])
+  @@index([formId])
+}
+
+model IntegrationTemplate {
+  id               String            @id @default(cuid())
+  projectId        String?
+  name             String
+  providerKey      String
+  configSchemaJson Json
+  createdAt        DateTime         @default(now())
+  project          Project?         @relation(fields: [projectId], references: [id])
+  tags             IntegrationTag[]
+}
+
+model IntegrationTag {
+  id               String            @id @default(cuid())
+  projectId        String
+  templateId       String
+  name             String
+  status           TagStatus        @default(DRAFT)
+  configJson       Json
+  targetingRules   TargetingRule[]
+  tagReleaseItems  TagReleaseItem[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  project          Project         @relation(fields: [projectId], references: [id])
+  template         IntegrationTemplate @relation(fields: [templateId], references: [id])
+  @@index([projectId])
+}
+
+model TargetingRule {
+  id        String   @id @default(cuid())
+  tagId     String
+  type      String
+  valueJson Json
+  createdAt DateTime @default(now())
+  tag       IntegrationTag @relation(fields: [tagId], references: [id])
+  @@index([tagId])
+}
+
+model TagRelease {
+  id              String          @id @default(cuid())
+  projectId       String
+  name            String
+  status          TagReleaseStatus @default(DRAFT)
+  items           TagReleaseItem[]
+  createdByUserId String?
+  publishedAt     DateTime?
+  createdAt       DateTime        @default(now())
+  project         Project         @relation(fields: [projectId], references: [id])
+  @@index([projectId])
+}
+
+model TagReleaseItem {
+  id        String   @id @default(cuid())
+  releaseId String
+  tagId     String
+  action    String
+  release   TagRelease @relation(fields: [releaseId], references: [id])
+  tag       IntegrationTag @relation(fields: [tagId], references: [id])
+  @@index([releaseId])
+}
+
+model Issue {
+  id              String      @id @default(cuid())
+  projectId       String
+  title           String
+  status          IssueStatus @default(OPEN)
+  source          IssueSource @default(MANUAL)
+  cmsRefId        String?
+  component       String?
+  field           String?
+  confidence      Float?
+  createdByUserId String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  project         Project     @relation(fields: [projectId], references: [id])
+  cmsRef          CmsRef?      @relation(fields: [cmsRefId], references: [id])
+  creator         User?        @relation("IssueCreator", fields: [createdByUserId], references: [id])
+  comments        IssueComment[]
+  labels          IssueLabel[]
+  assignments     Assignment[]
+  @@index([projectId])
+  @@index([status])
+}
+
+model IssueComment {
+  id        String   @id @default(cuid())
+  issueId   String
+  authorId  String?
+  body      String
+  createdAt DateTime @default(now())
+  issue     Issue    @relation(fields: [issueId], references: [id])
+  author    User?    @relation("IssueCommentAuthor", fields: [authorId], references: [id])
+  @@index([issueId])
+}
+
+model Label {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  color     String
+  project   Project @relation(fields: [projectId], references: [id])
+  issues    IssueLabel[]
+  @@index([projectId])
+}
+
+model IssueLabel {
+  issueId String
+  labelId String
+  issue   Issue @relation(fields: [issueId], references: [id])
+  label   Label @relation(fields: [labelId], references: [id])
+  @@id([issueId, labelId])
+}
+
+model Assignment {
+  id       String @id @default(cuid())
+  issueId  String
+  userId   String
+  createdAt DateTime @default(now())
+  issue    Issue @relation(fields: [issueId], references: [id])
+  user     User @relation(fields: [userId], references: [id])
+  @@index([issueId])
+}
+
+model Automation {
+  id              String              @id @default(cuid())
+  projectId       String
+  name            String
+  triggerEvent    String
+  actionType      AutomationActionType
+  actionConfigJson Json
+  status          AutomationStatus @default(DISABLED)
+  runs            AutomationRun[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  project         Project @relation(fields: [projectId], references: [id])
+  @@index([projectId])
+}
+
+model AutomationRun {
+  id           String   @id @default(cuid())
+  automationId String
+  status       String
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  outputJson   Json?
+  errorMessage String?
+  automation   Automation @relation(fields: [automationId], references: [id])
+  @@index([automationId])
+}
+
+model EventOutbox {
+  id         String      @id @default(cuid())
+  eventType  String
+  payloadJson Json
+  status     OutboxStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+  processedAt DateTime?
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  projectId String?
+  actorId   String?
+  entityType String
+  entityId  String
+  action    String
+  beforeJson Json?
+  afterJson  Json?
+  createdAt DateTime @default(now())
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id])
+  project   Project? @relation(fields: [projectId], references: [id])
+  @@index([projectId])
+}

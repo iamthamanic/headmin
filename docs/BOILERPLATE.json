@@ -1,0 +1,37 @@
+{
+  "repo": "headmin",
+  "packageManager": "pnpm",
+  "node": ">=20",
+  "apps": {
+    "api": {
+      "stack": "TypeScript + Fastify + Prisma",
+      "ports": { "http": 4000 }
+    },
+    "worker": {
+      "stack": "TypeScript + BullMQ worker",
+      "ports": {}
+    },
+    "admin": {
+      "stack": "Next.js + (refine OR react-admin)",
+      "ports": { "http": 3000 }
+    }
+  },
+  "packages": {
+    "contracts": {
+      "contents": ["dto", "events", "connector-interfaces", "zod-schemas"]
+    },
+    "kernel": {
+      "contents": ["config", "logger", "crypto", "db", "http", "rbac", "eventbus"]
+    },
+    "connectors": {
+      "cms-storyblok": {
+        "implements": ["CmsConnector"],
+        "features": ["resolveBySlug", "introspect(min)", "webhook(verify+translate)"]
+      }
+    }
+  },
+  "infra": {
+    "dockerCompose": true,
+    "services": ["postgres"]
+  }
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "TODO-CMS-SB-VERIFY-001",
+    "title": "Storyblok Webhook Signature Verification korrekt implementieren",
+    "why": "Security: Webhooks muessen verifiziert werden",
+    "whereToGetDetails": [
+      "Storyblok Official Docs: Webhooks / Signatures",
+      "Storyblok Management API docs"
+    ],
+    "assumptionIfMissing": "Temporaer shared-secret header check",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-CMS-SB-INTRO-002",
+    "title": "Storyblok Introspection Limits und Rate Limits validieren",
+    "why": "Mapping Wizard darf nicht API-Limits verletzen",
+    "whereToGetDetails": [
+      "Storyblok CDN API docs",
+      "Storyblok Management API docs"
+    ],
+    "assumptionIfMissing": "Only list components + sample slugs",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-CONSENT-001",
+    "title": "Consent Categories fuer Tag-Injection definieren",
+    "why": "Targeting und Consent-Gating braucht feste Kategorien",
+    "whereToGetDetails": [
+      "Business decision + legal constraints",
+      "Consent tool spec"
+    ],
+    "assumptionIfMissing": "Default: allowlisted categories only",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-ERP-WEBHOOK-001",
+    "title": "ERP/CRM Webhook Ziel-Schema fuer Form Submissions spezifizieren",
+    "why": "Submissions sollen in Backend-Systeme fliessen",
+    "whereToGetDetails": [
+      "ERP/CRM API specs",
+      "Business process owners"
+    ],
+    "assumptionIfMissing": "Generic JSON passthrough",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-REVALIDATE-001",
+    "title": "Revalidate/Purge Endpoints definieren (nach Frontend Stack)",
+    "why": "Automations muessen Cache invalidieren",
+    "whereToGetDetails": [
+      "Frontend/Hosting platform docs",
+      "CDN cache policies"
+    ],
+    "assumptionIfMissing": "Placeholder webhook action",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-AUTH-SSO-001",
+    "title": "Production Auth/SSO (OIDC/SAML) definieren",
+    "why": "Enterprise Auth requirement",
+    "whereToGetDetails": [
+      "Identity provider docs",
+      "Security team requirements"
+    ],
+    "assumptionIfMissing": "Password-based auth only",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-TAGS-CSP-001",
+    "title": "CSP/Consent Policy fuer Tag-Injection definieren",
+    "why": "Security + compliance fuer custom scripts",
+    "whereToGetDetails": [
+      "Business decision + legal constraints",
+      "Consent tool spec"
+    ],
+    "assumptionIfMissing": "Default: allowlisted script src only",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-RATE-LIMIT-001",
+    "title": "Rate limiting fuer public submission endpoints",
+    "why": "Abuse protection",
+    "whereToGetDetails": [
+      "Traffic expectations",
+      "Security guidance"
+    ],
+    "assumptionIfMissing": "No rate limiting in v0",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-AUDIT-LOG-001",
+    "title": "Audit log fuer alle Mutations konsistent ergaenzen",
+    "why": "Compliance and traceability",
+    "whereToGetDetails": [
+      "Security requirements",
+      "Product governance"
+    ],
+    "assumptionIfMissing": "Partial auditing only",
+    "dependsOn": [],
+    "status": "open"
+  },
+  {
+    "id": "TODO-ADMIN-IA-001",
+    "title": "Admin UI vollstaendig gemass IA ausbauen",
+    "why": "Navigation und Detailseiten fehlen noch",
+    "whereToGetDetails": [
+      "Product design",
+      "User feedback"
+    ],
+    "assumptionIfMissing": "Minimal react-admin scaffolding",
+    "dependsOn": [],
+    "status": "open"
+  }
+]
